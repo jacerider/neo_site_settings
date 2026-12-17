@@ -42,9 +42,16 @@ final class SiteSettingsForm extends ContentEntityForm implements NeoNestedEntit
           if (!$values) {
             continue;
           }
-          $this->configFactory()->getEditable($clone->getName())
-            ->set($clone->getKey(), implode($clone->getDelimiter() ?: '', $values))
-            ->save();
+          $config = $this->configFactory()->getEditable($clone->getName());
+          $value = implode($clone->getDelimiter() ?: '', $values);
+          // Only write a value that changed. The combined settings form saves
+          // every type, so an unconditional write would rewrite this config on
+          // every save, which a read-only config store (config_readonly on a
+          // production site) rejects with a fatal error.
+          if ($config->get($clone->getKey()) === $value) {
+            continue;
+          }
+          $config->set($clone->getKey(), $value)->save();
         }
       }
     }
